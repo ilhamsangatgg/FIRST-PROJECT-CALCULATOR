@@ -1,186 +1,243 @@
-const currentDisplay = document.getElementById("current");
-const previousDisplay = document.getElementById("previous");
-const historyList = document.getElementById("history-list");
 
-let current = "0";
-let previous = null;
-let operator = null;
-let resetNext = false;
+// ==========================================
+// Y3MATE - SCRIPT.JS
+// ==========================================
 
-function updateDisplay() {
-  currentDisplay.textContent = current;
-}
 
-function addNumber(number) {
-  if (resetNext || current === "Error") {
-    current = number;
-    resetNext = false;
-  } else {
-    current = current === "0" ? number : current + number;
-  }
-  updateDisplay();
-}
+// 1. AUDIO FILE SELECTION
 
-function addDecimal() {
-  if (resetNext || current === "Error") {
-    current = "0";
-    resetNext = false;
-  }
-  if (!current.includes(".")) current += ".";
-  updateDisplay();
-}
+const audioFile = document.getElementById("audioFile");
+const fileName = document.getElementById("fileName");
+const convertButton = document.getElementById("convertButton");
+const statusText = document.getElementById("status");
+const outputFormat = document.getElementById("outputFormat");
 
-function getSymbol(op) {
-  return ({ "+": "+", "-": "−", "*": "×", "/": "÷" })[op];
-}
 
-function chooseOperator(op) {
-  if (current === "Error") return;
-  if (operator !== null && !resetNext) calculate();
-  previous = Number(current);
-  operator = op;
-  previousDisplay.textContent = `${current} ${getSymbol(op)}`;
-  resetNext = true;
-}
+audioFile.addEventListener("change", function() {
+    const file = audioFile.files[0];
 
-function calculate() {
-  if (operator === null || previous === null) return;
-
-  const first = previous;
-  const second = Number(current);
-  let result;
-
-  switch (operator) {
-    case "+": result = first + second; break;
-    case "-": result = first - second; break;
-    case "*": result = first * second; break;
-    case "/":
-      if (second === 0) {
-        current = "Error";
-        previousDisplay.textContent = "Tidak bisa dibagi 0";
-        previous = null;
-        operator = null;
-        resetNext = true;
-        updateDisplay();
+    if (!file) {
+        fileName.textContent = "No file selected";
+        convertButton.disabled = true;
         return;
-      }
-      result = first / second;
-      break;
-  }
-
-  const expression = `${first} ${getSymbol(operator)} ${second}`;
-  result = Number(result.toPrecision(12));
-  current = String(result);
-  previousDisplay.textContent = `${expression} =`;
-  saveHistory(expression, result);
-
-  previous = null;
-  operator = null;
-  resetNext = true;
-  updateDisplay();
-}
-
-function percentage() {
-  if (current === "Error") return;
-  current = String(Number(current) / 100);
-  updateDisplay();
-}
-
-function clearCalculator() {
-  current = "0";
-  previous = null;
-  operator = null;
-  resetNext = false;
-  previousDisplay.textContent = "";
-  updateDisplay();
-}
-
-function deleteNumber() {
-  if (resetNext || current === "Error") {
-    current = "0";
-    resetNext = false;
-  } else {
-    current = current.length > 1 ? current.slice(0, -1) : "0";
-    if (current === "-") current = "0";
-  }
-  updateDisplay();
-}
-
-let history = [];
-try {
-  history = JSON.parse(localStorage.getItem("calculatorHistory")) || [];
-} catch {
-  history = [];
-}
-
-function saveHistory(expression, result) {
-  history.unshift({ expression, result });
-  history = history.slice(0, 20);
-  localStorage.setItem("calculatorHistory", JSON.stringify(history));
-  renderHistory();
-}
-
-function renderHistory() {
-  historyList.replaceChildren();
-
-  if (history.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "empty";
-    empty.textContent = "Belum ada riwayat.";
-    historyList.appendChild(empty);
-    return;
-  }
-
-  history.forEach(item => {
-    const li = document.createElement("li");
-    const expression = document.createElement("span");
-    const result = document.createElement("strong");
-    expression.textContent = `${item.expression} =`;
-    result.textContent = item.result;
-    li.append(expression, result);
-    historyList.appendChild(li);
-  });
-}
-
-document.getElementById("clear-history").addEventListener("click", () => {
-  history = [];
-  localStorage.removeItem("calculatorHistory");
-  renderHistory();
-});
-
-document.getElementById("history-jump").addEventListener("click", () => {
-  document.getElementById("history").scrollIntoView({ behavior: "smooth" });
-});
-
-document.querySelectorAll("[data-number]").forEach(button => {
-  button.addEventListener("click", () => addNumber(button.dataset.number));
-});
-
-document.querySelectorAll("[data-operator]").forEach(button => {
-  button.addEventListener("click", () => chooseOperator(button.dataset.operator));
-});
-
-document.querySelectorAll("[data-action]").forEach(button => {
-  button.addEventListener("click", () => {
-    switch (button.dataset.action) {
-      case "clear": clearCalculator(); break;
-      case "delete": deleteNumber(); break;
-      case "percent": percentage(); break;
-      case "decimal": addDecimal(); break;
-      case "calculate": calculate(); break;
     }
-  });
+
+    fileName.textContent = file.name;
+    convertButton.disabled = false;
+    statusText.textContent = "";
 });
 
-document.addEventListener("keydown", event => {
-  if (/^[0-9]$/.test(event.key)) addNumber(event.key);
-  if (event.key === ".") addDecimal();
-  if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
-  if (event.key === "Enter" || event.key === "=") calculate();
-  if (event.key === "Backspace") deleteNumber();
-  if (event.key === "Escape") clearCalculator();
-  if (event.key === "%") percentage();
+
+// 2. AUDIO CONVERTER
+
+convertButton.addEventListener("click", async function() {
+    const file = audioFile.files[0];
+
+    if (!file) return;
+
+    let audioContext = null;
+    let downloadUrl = null;
+
+    try {
+        convertButton.disabled = true;
+        statusText.textContent = "Converting audio...";
+
+        audioContext = new (
+            window.AudioContext || window.webkitAudioContext
+        )();
+
+        const arrayBuffer = await file.arrayBuffer();
+        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+        const format = outputFormat.value;
+        let blob;
+
+        if (format === "mp3") {
+            if (!window.lamejs) {
+                throw new Error("MP3 library not loaded.");
+            }
+
+            const channels = Math.min(
+                audioBuffer.numberOfChannels, 2
+            );
+
+            const encoder = new lamejs.Mp3Encoder(
+                channels,
+                audioBuffer.sampleRate,
+                128
+            );
+
+            const left = audioBuffer.getChannelData(0);
+            const right = channels === 2
+                ? audioBuffer.getChannelData(1)
+                : null;
+
+            const leftInt = new Int16Array(left.length);
+            const rightInt = right
+                ? new Int16Array(right.length)
+                : null;
+
+            for (let i = 0; i < left.length; i++) {
+                leftInt[i] = Math.max(
+                    -32768,
+                    Math.min(32767, left[i] * 32768)
+                );
+
+                if (rightInt) {
+                    rightInt[i] = Math.max(
+                        -32768,
+                        Math.min(32767, right[i] * 32768)
+                    );
+                }
+            }
+
+            const mp3Parts = [];
+            const blockSize = 1152;
+
+            for (let i = 0; i < leftInt.length; i += blockSize) {
+                const leftChunk = leftInt.subarray(
+                    i, i + blockSize
+                );
+
+                const mp3Chunk = rightInt
+                    ? encoder.encodeBuffer(
+                        leftChunk,
+                        rightInt.subarray(i, i + blockSize)
+                    )
+                    : encoder.encodeBuffer(leftChunk);
+
+                if (mp3Chunk.length > 0) {
+                    mp3Parts.push(new Uint8Array(mp3Chunk));
+                }
+            }
+
+            const finalChunk = encoder.flush();
+
+            if (finalChunk.length > 0) {
+                mp3Parts.push(new Uint8Array(finalChunk));
+            }
+
+            blob = new Blob(mp3Parts, {
+                type: "audio/mpeg"
+            });
+
+        } else if (format === "wav") {
+            blob = audioBufferToWav(audioBuffer);
+
+        } else {
+            throw new Error("Unsupported format.");
+        }
+
+        downloadUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+
+        const dotIndex = file.name.lastIndexOf(".");
+        const baseName = dotIndex > 0
+            ? file.name.slice(0, dotIndex)
+            : file.name;
+
+        link.download = baseName + "." + format;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        statusText.textContent = "Conversion successful!";
+
+    } catch (error) {
+        console.error(error);
+
+        statusText.textContent =
+            "Conversion failed: " + error.message;
+
+    } finally {
+        if (downloadUrl) {
+            setTimeout(() => {
+                URL.revokeObjectURL(downloadUrl);
+            }, 1000);
+        }
+
+        if (audioContext && audioContext.state !== "closed") {
+            await audioContext.close();
+        }
+
+        convertButton.disabled = false;
+    }
 });
 
-renderHistory();
-updateDisplay();
+
+// 3. WAV ENCODER
+
+/**
+ * @param {AudioBuffer} buffer
+ * @returns {Blob}
+ */
+function audioBufferToWav(buffer) {
+    const channels = buffer.numberOfChannels;
+    const sampleRate = buffer.sampleRate;
+    const frames = buffer.length;
+
+    const bytesPerSample = 2;
+    const dataSize = frames * channels * bytesPerSample;
+
+    const wavBuffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(wavBuffer);
+
+    /**
+     * @param {number} position
+     * @param {string} text
+     */
+    function writeString(position, text) {
+        for (let i = 0; i < text.length; i++) {
+            view.setUint8(
+                position + i,
+                text.charCodeAt(i)
+            );
+        }
+    }
+
+    writeString(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, "WAVE");
+    writeString(12, "fmt ");
+
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+    view.setUint32(24, sampleRate, true);
+
+    view.setUint32(
+        28,
+        sampleRate * channels * bytesPerSample,
+        true
+    );
+
+    view.setUint16(32, channels * bytesPerSample, true);
+    view.setUint16(34, 16, true);
+
+    writeString(36, "data");
+    view.setUint32(40, dataSize, true);
+
+    let offset = 44;
+
+    for (let i = 0; i < frames; i++) {
+        for (let channel = 0; channel < channels; channel++) {
+            let sample = buffer.getChannelData(channel)[i];
+
+            sample = Math.max(-1, Math.min(1, sample));
+
+            const value = sample < 0
+                ? sample * 32768
+                : sample * 32767;
+
+            view.setInt16(offset, value, true);
+            offset += 2;
+        }
+    }
+
+    return new Blob([wavBuffer], {
+        type: "audio/wav"
+    });
+                   }
