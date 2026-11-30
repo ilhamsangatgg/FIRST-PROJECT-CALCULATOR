@@ -1,92 +1,89 @@
 <!DOCTYPE html>
-<html lang="id">
-
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080D19">
 
-  <meta name="theme-color" content="#080b16">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Y3Mate - Your Audio, Your Way</title>
 
-  <title>Calculator</title>
-
-  <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-  <main class="app">
+    <header class="navbar">
+        <a href="#" class="logo">
+            <span class="logo-y">Y</span>
+            <span>3Mate</span>
+        </a>
 
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon">＋<span>−</span><br>×<span>÷</span></div>
-        <div>
-          <h1>Calculator</h1>
-          <p>Simple. Fast. Accurate.</p>
-        </div>
-      </div>
-      <button class="history-jump" id="history-jump" aria-label="Lihat riwayat">◷</button>
+        <span class="menu">☰</span>
     </header>
 
-    <section class="calculator" aria-label="Kalkulator">
-      <div class="display">
-        <div id="previous" class="previous"></div>
-        <div id="current" class="current" aria-live="polite">0</div>
-      </div>
+    <main>
 
-      <div class="buttons">
-        <button class="utility" data-action="clear">AC</button>
-        <button class="utility" data-action="delete" aria-label="Hapus satu angka">⌫</button>
-        <button class="utility" data-action="percent">%</button>
-        <button class="operator" data-operator="/">÷</button>
+        <section class="hero">
+            <p class="subtitle">SIMPLE AUDIO TOOLS</p>
 
-        <button data-number="7">7</button>
-        <button data-number="8">8</button>
-        <button data-number="9">9</button>
-        <button class="operator" data-operator="*">×</button>
+            <h1>
+                Your Audio,<br>
+                <span>Your Way.</span>
+            </h1>
 
-        <button data-number="4">4</button>
-        <button data-number="5">5</button>
-        <button data-number="6">6</button>
-        <button class="operator" data-operator="-">−</button>
+            <p class="description">
+                Simple, fast and easy audio tools.
+            </p>
+        </section>
 
-        <button data-number="1">1</button>
-        <button data-number="2">2</button>
-        <button data-number="3">3</button>
-        <button class="operator" data-operator="+">+</button>
+        <section class="converter">
+            <p class="subtitle">AUDIO TOOLS</p>
+            <h2>Audio Converter</h2>
 
-        <button class="zero" data-number="0">0</button>
-        <button data-action="decimal">.</button>
-        <button class="equal" data-action="calculate">=</button>
-      </div>
-    </section>
+            <p class="description">
+                Convert your audio files easily.
+            </p>
 
-    <section class="history" id="history">
-      <div class="history-heading">
-        <h2>◷ <span>History</span></h2>
-        <button id="clear-history">Clear all</button>
-      </div>
-      <ul id="history-list">
-        <li class="empty">Belum ada riwayat.</li>
-      </ul>
-    </section>
+            <label for="audioFile" class="upload">
+                <span>＋</span>
+                <strong>Choose Audio File</strong>
+                <small>MP3, WAV, OGG</small>
+            </label>
 
-    <footer>Made with HTML, CSS &amp; JavaScript</footer>
+            <input
+                type="file"
+                id="audioFile"
+                accept="audio/*"
+                hidden
+            >
 
-  </main>
+            <p id="fileName">No file selected</p>
 
-  <script src="script.js"></script>
+<label for="outputFormat">Output Format</label>
 
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js")
-          .then(() => console.log("Service Worker registered!"))
-          .catch((error) => console.error("Service Worker error:", error));
-      });
-    }
-  </script>
+<select id="outputFormat">
+    <option value="mp3">MP3</option>
+    <option value="wav">WAV</option>
+</select>
+      
+            <button id="convertButton" disabled>
+                Convert Audio
+            </button>
+
+            <p id="status"></p>
+        </section>
+
+    </main>
+
+
+    <footer>
+        <h3>Y3Mate</h3>
+        <p>Simple. Fast. Accurate.</p>
+        <small>© 2026 Y3Mate. All rights reserved.</small>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    <script src="script.js"></script>
 
 </body>
 </html>
